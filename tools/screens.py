@@ -27,6 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BINARY = os.path.join(ROOT, "kalkylark")
 OUTDIR = os.path.join(ROOT, "docs", "screens")
 EXAMPLES = os.path.join(ROOT, "examples")
+BINARY_1983 = os.path.join(ROOT, "1983", "kalkylark")
+EXAMPLES_1983 = os.path.join(ROOT, "1983", "examples")
 
 # 256-colour indices used by the green theme -> intensity
 LEVEL = {28: "D", 83: "N", 157: "B"}
@@ -133,15 +135,15 @@ def escape(text):
 
 
 class Session:
-    def __init__(self, args, rows=16, cols=64):
+    def __init__(self, args, rows=16, cols=64, binary=BINARY, examples=EXAMPLES):
         self.screen = Screen(rows, cols)
         env = dict(os.environ, TERM="xterm-256color")
         env.pop("NO_COLOR", None)
         env.pop("COLORTERM", None)
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
-            os.chdir(EXAMPLES)
-            os.execve(BINARY, [BINARY, "-p", "green", "-c", "256"] + args, env)
+            os.chdir(examples)
+            os.execve(binary, [binary, "-p", "green", "-c", "256"] + args, env)
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
         self.pump(0.4)
 
@@ -248,6 +250,23 @@ def scenarios():
     s = Session(["tax.kalk"])
     s.keys(RIGHT, RIGHT, RIGHT, RIGHT, DOWN)
     s.shot("tax")
+    s.close()
+
+    # 7. the 1983 step (1983/): iteration and a what-if table
+    if not os.access(BINARY_1983, os.X_OK):
+        print("  (skipping 1983 screens: build 1983/kalkylark first)")
+        return
+    step = dict(binary=BINARY_1983, examples=EXAMPLES_1983)
+    s = Session(["iterate.kalk"], **step)
+    s.keys(typed("/GI1"), ENTER, RIGHT, typed("200"), ENTER)
+    s.shot("iter-one")
+    s.keys(typed("/GI50"), ENTER)
+    s.shot("iter")
+    s.close()
+    s = Session(["table.kalk"], **step)
+    s.keys(RIGHT, typed("100000"), ENTER, typed("/AT"),
+           ENTER, ENTER, ENTER, ENTER)
+    s.shot("table")
     s.close()
 
 

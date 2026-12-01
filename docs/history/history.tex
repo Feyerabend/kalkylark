@@ -31,8 +31,8 @@ theory that recognised spreadsheets as build systems and the ``signals'' in
 today's user-interface frameworks. A final part covers the rights in
 VisiCalc and why a from-scratch reconstruction such as Kalkylark is on safe
 ground. It was written as background for Kalkylark, which implements the
-first two stages, and several of its illustrations are screens from that
-program.
+first two stages, with iteration and what-if tables as a separate next
+step, and several of its illustrations are screens from that program.
 \end{abstract}
 
 \vspace{1em}
@@ -378,13 +378,117 @@ referenced cell's last computed value.
 \item \textbf{Handle cycles.} Formulas that are never released lie on a
   cycle, or downstream of one. They get one VisiCalc-style pass and raise
   the \textsf{CIRC} flag, so a deliberately circular model converges with
-  repeated \typ{!}.
+  repeated \typ{!}. Section~\ref{sec:1983} shows a version that repeats
+  them by itself.
 \end{enumerate}
 
 Minimal recalculation, the Excel stage, would add a list of dependents per
 cell and dirty marking. On a 63~by~254 sheet with modern hardware it is
 rarely needed, but it would be an instructive next step. The edge-finding
 code it needs already exists.
+
+% ======================================================================
+\section{The next step: Kalkylark 1983}
+\label{sec:1983}
+
+The program described so far is a spreadsheet as it was in 1979, with
+natural order added. The directory \typ{1983/} in the source distribution
+holds the next step: a copy of the same program with two ideas that the
+spreadsheets of the following years brought to \emph{how a sheet is
+calculated}. The original is left as it was, so the step can be read as a
+difference rather than as a finished program:
+
+\begin{lstlisting}
+diff -u sheet.c 1983/sheet.c      # the engine
+diff -u ui.c 1983/ui.c            # the commands /GI and /AT
+\end{lstlisting}
+
+The formula language is unchanged. Operators still run left to right, and
+there are no absolute references. Both ideas are about the recalculation
+engine, not about what a formula can say.
+
+\subsection{Iteration: let the engine press \typ{!}}
+
+Kahn's algorithm leaves behind the formulas on, or downstream of, a cycle.
+In 1979 the user resolved such a sheet by pressing \typ{!} until the
+numbers stopped moving. \typ{/GI}~$n$ lets one recalculation make up to
+$n$ passes over those formulas, as 1-2-3's iteration count did. Kalkylark
+adds two refinements:
+
+\begin{itemize}
+\item \textbf{Only the cycle is repeated.} Everything that does not
+  depend on a cycle is computed exactly once, in natural order. The passes
+  cover only the formulas that Kahn's algorithm could not release.
+\item \textbf{The passes stop when nothing changes.} A pass that changes
+  no value, within a relative tolerance of $10^{-12}$, ends the iteration
+  early. The status line then shows \textsf{ITER} instead of
+  \textsf{CIRC}, which separates a circle that has converged from one that
+  is still moving, or never will.
+\end{itemize}
+
+\screen{iter-one}{With \typ{/GI1} the fee circle gets one pass per
+recalculation. After the price is changed to 200, the fee and total lag
+behind and the sheet is flagged \textsf{CIRC}.}
+
+\screen{iter}{After \typ{/GI50} the same recalculation repeats the two
+cells on the circle until they settle, here after 13 passes. The flag
+changes to \textsf{ITER}.}
+
+Iteration of this kind is the fixed-point method: the fee is
+$f = 0.1\,(p+f)$, and each pass computes a new $f$ from the old one. It
+converges because each pass shrinks the error by a factor of~$0.1$. A
+circle whose factor is 1 or more never settles, and \textsf{CIRC} stays.
+
+In column and row order, \typ{/GI} repeats the whole VisiCalc sweep. That
+also settles forward references, and a sheet that is still changing after
+$n$ passes is most likely circular, so it is flagged.
+
+\subsection{What-if tables: the engine as a function}
+
+Every model is built to answer \emph{what if?} In 1979 the user typed in
+a new interest rate, wrote down the payment and repeated. 1-2-3's
+\typ{/Data Table} turned that loop into a command, and Kalkylark's
+\typ{/AT} does the same:
+
+\begin{lstlisting}
+table(range, input):
+    saved = input.contents
+    for each value v down the left column:
+        input = v
+        recalc()                        # the whole sheet
+        for each formula f across the top row:
+            store f's value in row v, column f
+    input.contents = saved
+    recalc()
+\end{lstlisting}
+
+\typ{/AT2} does the same with two input cells, one formula in the corner,
+and every combination of a value down the left and a value across the top.
+
+The step in thinking is that the recalculation engine is no longer only
+something that runs after each keystroke. It becomes a function that a
+command calls in a loop: inputs go in, a recalculated sheet comes out.
+The results are stored as plain numbers, a snapshot of many
+recalculations, and the input cells get their own contents back. The
+table's definition is saved with the sheet, so after a change in the
+model the same table can be computed again.
+
+\screen{table}{The loan from \typ{1983/examples/table.kalk}. The loan was
+changed to 100\,000 and the table recomputed with \typ{/AT} and Enter
+four times: 20 payments, one full recalculation each.}
+
+The same idea became Excel's Data Table and Goal Seek, and in a
+generalised form the parameter sweep of scientific computing: the
+spreadsheet as a model one can \emph{run}, not only a page one can read.
+
+\subsection{What is left}
+
+1-2-3 also changed the formula language, and those changes are possible
+later steps: operator precedence (\typ{2+3*4} is 14), \typ{@IF} with
+comparisons and logical operators, copying formulas with relative and
+absolute (\typ{\$A\$1}) references, and, from Release~3 (1989), several
+sheets in one file. Minimal recalculation, the Excel stage, remains a
+separate step.
 
 % ======================================================================
 \section{Rights: VisiCalc today}

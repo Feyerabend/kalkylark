@@ -26,6 +26,7 @@ check: test_core
 	./test_core examples/*.kalk
 
 screens: kalkylark
+	$(MAKE) -C 1983
 	$(PYTHON) -I tools/screens.py
 
 docs: screens
