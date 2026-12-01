@@ -1,6 +1,8 @@
 # build output
 /kalkylark
 /test_core
+/1983/kalkylark
+/1983/test_core
 *.o
 /docs/build/
 *.pdf

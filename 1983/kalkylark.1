@@ -1,0 +1,281 @@
+.TH KALKYLARK 1 "November 2026" "Kalkylark 0.1-1983" "User Commands"
+.SH NAME
+kalkylark \- a VisiCalc-style spreadsheet for VT100 terminals
+.SH SYNOPSIS
+.B kalkylark
+.RB [ \-p
+.IR phosphor ]
+.RB [ \-c
+.IR colours ]
+.RI [ file ]
+.br
+.B kalkylark \-V
+.SH DESCRIPTION
+.B kalkylark
+is a small spreadsheet in the style of VisiCalc (1979).
+This is the 1983 edition: the same program with two additions from the
+spreadsheets of the following years, iteration
+.RB ( /GI )
+and what-if tables
+.RB ( /AT ).
+The sheet has 63 columns
+.RB ( A .. BK )
+and 254 rows.
+It needs only a VT100-compatible terminal; no curses library is used.
+.PP
+If
+.I file
+exists it is loaded; otherwise it becomes the name used by the first save.
+.SH OPTIONS
+.TP
+.BI \-p " phosphor"
+Colour theme:
+.BR plain " (default),"
+.BR green ", " amber " or " white ,
+after the monitor phosphors of the time.
+.TP
+.BI \-c " colours"
+Colour depth:
+.BR 16 ", " 256 " or " true .
+Normally detected from
+.B COLORTERM
+and
+.BR TERM .
+.TP
+.B \-V
+Print the version and exit.
+.SH SCREEN
+The top line shows the current cell, its format and its contents, and at
+the right the recalculation order and, after a circular reference,
+.B CIRC
+(still changing) or
+.B ITER
+(settled by iteration, see
+.BR /GI ).
+The second line holds prompts and messages, the third the text being typed.
+.SH ENTERING CELLS
+The first key decides the kind of entry: a digit or one of
+.B "+ \- . ( @"
+starts a
+.IR value ;
+anything else a
+.IR label .
+A leading
+.B \(dq
+forces a label.
+Enter stores the entry, an arrow key stores it and moves, Esc cancels.
+.PP
+While typing a value, after an operator,
+.B (
+or
+.BR , ,
+the arrow keys
+.I point
+at a cell and insert its coordinate; typing
+.B .
+while pointing turns it into a range such as
+.BR A1...A9 .
+.SH FORMULAS
+Operators
+.B "+ \- * / ^"
+are evaluated strictly from left to right, with no precedence, as in
+VisiCalc:
+.B 2+3*4
+is 20.
+Use parentheses.
+.PP
+References are written
+.BR A1 .. BK254 ;
+ranges
+.BR A1...A9 ,
+.BR A1.A9 ,
+.B A1..A9
+or
+.BR A1:A9 .
+Empty cells and labels count as 0.
+.PP
+Functions:
+.BR @SUM ", " @MIN ", " @MAX ", " @COUNT ", " @AVERAGE
+(lists of values and ranges),
+.BI @NPV( rate , range )\fR,\fP
+.BI @LOOKUP( x , range )\fR,\fP
+.BR @ABS ", " @INT ", " @SQRT ", " @EXP ", " @LN ", " @LOG10 ,
+.BR @SIN ", " @COS ", " @TAN ", " @ASIN ", " @ACOS ", " @ATAN ,
+.BR @PI ", " @NA ", " @ERROR .
+.B ERROR
+takes precedence over
+.BR NA ,
+and both propagate.
+.SH COMMANDS
+.TP
+.B Arrows, PgUp, PgDn, Home
+Move the cell cursor.
+.TP
+.B >
+Go to a coordinate.
+.TP
+.B !
+Recalculate.
+.TP
+.B /AT
+What-if table.
+.B 1
+(one input): give a range and an input cell.
+The left column of the range, below the corner, holds values for the
+input cell; the top row, right of the corner, holds the formulas to
+watch (usually references such as
+.BR +B7 ).
+For each value Kalkylark puts it in the input cell, recalculates the
+whole sheet and stores the watched formulas' results in that row.
+.B 2
+(two inputs): the corner holds the one formula to watch, the left
+column values for input cell 1 and the top row values for input cell 2;
+every combination is computed.
+Results are stored as plain numbers, and the input cells get their
+original contents back.
+Blank or non-numeric input values leave their row or column blank.
+The table is remembered with the sheet, so after
+.B /AT
+the prompts offer it again and Enter repeats it.
+.TP
+.B /B
+Blank the current cell.
+.TP
+.B /C
+Clear the whole sheet.
+.TP
+.BR /DR ", " /DC
+Delete the row or column at the cursor (Enter confirms).
+The rows below or columns to the right move up or left.
+.TP
+.BI /F " f"
+Format the current cell:
+.B G
+general,
+.B I
+integer,
+.B $
+two decimals,
+.B L
+left,
+.B R
+right,
+.B *
+bar graph,
+.B D
+back to the global format.
+.TP
+.BI /GF " f"
+Set the global format.
+.TP
+.BI /GC " n"
+Set the column width (3 to 40) for all columns.
+.TP
+.BI /GO " o"
+Recalculation order:
+.B C
+by column (default) or
+.B R
+by row, one pass each, as in VisiCalc; or
+.B N
+natural order, as in Lotus 1-2-3, where each formula is computed after
+the formulas it reads.
+.TP
+.BI /GI " n"
+Iterations: let one recalculation make up to
+.I n
+passes (1 to 99; 1, the default, is a single pass).
+The passes stop as soon as one changes nothing, and the prompt line
+says how many were needed.
+In natural order only the formulas on, or downstream of, a cycle are
+repeated, so a deliberately circular model converges on its own and
+the status line shows
+.BR ITER .
+In column or row order the whole sweep is repeated, which also settles
+forward references; a sheet still changing after
+.I n
+passes is flagged
+.BR CIRC .
+.TP
+.BR /IR ", " /IC
+Insert an empty row or column at the cursor, moving the rest down or
+right.
+Refused if the last row (254) or column
+.RB ( BK )
+is not empty.
+.PP
+.RS
+After
+.B /I
+and
+.BR /D ,
+every formula still reads the same cells: references move with their
+cells, and a range such as
+.B B3...B6
+grows when a row is inserted inside it and shrinks when one is deleted.
+A reference to a deleted cell becomes
+.BR @ERROR .
+.RE
+.TP
+.B /SS
+Save.
+.TP
+.B /SL
+Load.
+.TP
+.B /SQY
+Quit (asks again if there are unsaved changes).
+.TP
+.B /V
+Show the version.
+.TP
+.B Ctrl-L
+Redraw.
+.TP
+.B Ctrl-C
+Quit immediately.
+.SH FILES
+Sheets are plain text, one record per line:
+.PP
+.RS
+.nf
+# kalkylark 1
+/GO N
+/GI 20
+/GC 9
+/GF G
+/AT 2 D1...H6 B2 B3
+>A1:"Rent
+>B1:/F$:9500
+>B3:@SUM(B1...B2)
+.fi
+.RE
+.PP
+.B /GI
+is written only when it is not 1, and
+.B /AT
+only after a table has been made.
+A save writes a temporary file and renames it over the old one.
+.SH ENVIRONMENT
+.TP
+.B KALKYLARK_PHOSPHOR
+Default theme for
+.BR \-p .
+.TP
+.B NO_COLOR
+If set and not empty, use the plain theme unless
+.B \-p
+is given.
+.TP
+.BR TERM ", " COLORTERM
+Used to detect the colour depth.
+.SH NOTES
+Kalkylark is an independent implementation written from scratch.
+It is not affiliated with, and contains no code from, Lotus Development
+Corporation, IBM, Software Arts or VisiCorp.
+VisiCalc is a trademark of its respective owner.
+.SH AUTHORS
+Set Lonnert and the Kalkylark authors.
+.SH SEE ALSO
+The Kalkylark tutorial, reference card, history and internals documents
+(docs/) in the source distribution.

@@ -1,0 +1,55 @@
+# kalkylark 1
+# What-if: the monthly payment on a loan for every rate and term.
+# The model is in A1...B7. The table D1...H6 has the payment formula
+# (+B7) in its corner, rates down the left and years across the top.
+# It was filled with
+#     /AT2  D1...H6  Enter  B2  Enter  B3  Enter
+# which sets B2 and B3 to each pair, recalculates the sheet, and stores
+# the payment. The table is saved with the sheet (the /AT line below),
+# so after changing the loan in B1, /AT and Enter four times redo it.
+/GO N
+/GC 10
+/GF G
+/AT 2 D1...H6 B2 B3
+>A1:"Loan
+>B1:/F$:200000
+>D1:/FI:+B7
+>E1:/FI:10
+>F1:/FI:15
+>G1:/FI:20
+>H1:/FI:25
+>A2:"Rate/year
+>B2:.04
+>D2:.02
+>E2:/F$:1840.2690768511757
+>F2:/F$:1287.0174011154263
+>G2:/F$:1011.7666700902155
+>H2:/F$:847.708677288132
+>A3:"Years
+>B3:25
+>D3:.03
+>E3:/F$:1931.2148939678261
+>F3:/F$:1381.1632805560034
+>G3:/F$:1109.1951957078413
+>H3:/F$:948.4226277153597
+>D4:.04
+>E4:/F$:2024.9027632975917
+>F4:/F$:1479.3758512185157
+>G4:/F$:1211.960658598819
+>H4:/F$:1055.6736805955404
+>A5:"Rate/month
+>B5:+B2/12
+>D5:.05
+>E5:/F$:2121.3103047815107
+>F5:/F$:1581.5872534830928
+>G5:/F$:1319.9114784333174
+>H5:/F$:1169.1800830159602
+>A6:"Months
+>B6:+B3*12
+>D6:.06
+>E6:/F$:2220.410038833024
+>F6:/F$:1687.7136560969248
+>G6:/F$:1432.8621169563455
+>H6:/F$:1288.602802971029
+>A7:"Payment
+>B7:/F$:+B1*B5/(1-((1+B5)^(-B6)))

@@ -36,6 +36,16 @@ Let's see what the program looks like:
   monitors of the time.
 - **Plain-text files** that are easy to read, compare and generate.
 
+## The next step: 1983
+
+The directory [`1983/`](1983/) holds the same program, copied, plus what
+the spreadsheets of the following years (Lotus 1-2-3, 1983) added to
+calculation: **iteration** that repeats only the formulas on a cycle and
+stops when they settle (`/GI`), and **what-if tables** that run the whole
+sheet once per input value (`/AT`). The code here is left as it was, so
+`diff -u sheet.c 1983/sheet.c` shows the step itself. See
+[1983/README.md](1983/README.md).
+
 ## Build and run
 
 ```sh
@@ -82,6 +92,7 @@ also attached to each release.
 | `ui.c` | screen layout, cell entry, pointing, `/` commands |
 | `test_core.c` | engine tests (`make check`) |
 | `examples/` | example sheets |
+| `1983/` | the next step: the program with iteration and what-if tables |
 | `docs/` | LaTeX sources, shared style, generated screens |
 | `tools/screens.py` | screenshot generator |
 
