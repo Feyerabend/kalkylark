@@ -268,6 +268,11 @@ def scenarios():
            ENTER, ENTER, ENTER, ENTER)
     s.shot("table")
     s.close()
+    # the formula language: @IF and $ in a price list copied with /R
+    s = Session(["pricelist.kalk"], **step)
+    s.keys(*[DOWN] * 5, RIGHT, RIGHT, RIGHT, RIGHT)
+    s.shot("pricelist")
+    s.close()
 
 
 def main():

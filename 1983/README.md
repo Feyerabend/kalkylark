@@ -1,26 +1,26 @@
 # Kalkylark 1983
 
 The program in the directory above is a spreadsheet as it was in 1979.
-This directory holds the **next step**: the same program, copied, with two
+This directory holds the **next step**: the same program, copied, with the
 ideas that the spreadsheets of the following years (Lotus 1-2-3 was
 released in January 1983) brought to *how a sheet is calculated*.
 
 The original stays as it was, so the step itself can be read:
 
 ```sh
-diff -u ../sheet.c sheet.c      # the engine: iteration and tables
-diff -u ../ui.c ui.c            # the new commands /GI and /AT
+diff -u ../sheet.c sheet.c      # the engine: iteration, tables, copying
+diff -u ../formula.c formula.c  # the language: precedence, logic, $
+diff -u ../ui.c ui.c            # the new commands /GI /AT /GP /R
 diff -ru .. . -x 1983 -x docs   # everything, in one go
 ```
 
-`formula.c`, `term.c`, `theme.c` and `main.c` are unchanged copies. The
-formula language is still VisiCalc's. Operators run left to right, and
-there are no absolute references. Those are later steps.
+`term.c`, `theme.c` and `main.c` are unchanged copies.
 
 ```sh
 make
 ./kalkylark examples/iterate.kalk
 ./kalkylark examples/table.kalk
+./kalkylark examples/pricelist.kalk
 make check
 ```
 
@@ -93,14 +93,71 @@ The idea is the same one that later became Excel's *Data Table* and,
 generalised, the parameter sweep: the spreadsheet as a model you can
 *run*, not only a page you can read.
 
+## 3. The formula language: precedence, comparisons, `@IF`
+
+VisiCalc reads `2+3*4` from left to right and gets 20. 1-2-3 read it as
+algebra and got 14. A sheet's numbers depend on which reading it was
+written for, so here it is a setting of the sheet, `/GP`:
+
+- **`/GPL`, left to right** (the default). Old sheets keep their results.
+- **`/GPA`, algebraic.** `^` first, then unary minus (`-2^2` is -4), then
+  `*` `/`, then `+` `-`. The file says `/GP A`.
+
+On top of either reading, 1-2-3 let a formula *decide*:
+
+- Comparisons `=` `<>` `<` `>` `<=` `>=` come after the arithmetic and
+  give 1 or 0, so `@SUM((C6>=100),(C7>=100))` counts.
+- `#NOT#`, then `#AND#` and `#OR#`, read left to right. Any number
+  but 0 is true.
+- `@IF(cond, a, b)` picks a value. Only the chosen branch's `NA` or
+  `ERROR` matters. `@ISNA` and `@ISERR` test for them without passing
+  them on. `@TRUE`, `@FALSE`, `@MOD` and `@ROUND` complete the set.
+
+The parser is still the same recursive descent that evaluates as it
+reads. Precedence adds levels to it (`parse_sum`, `parse_term`,
+`parse_signed`, `parse_power`), and the left-to-right reading keeps the
+old single loop (`parse_flat`). One `if` on `sheet_prec` chooses between
+them.
+
+## 4. Copying: `/R` and `$A$1`
+
+In VisiCalc, `/R` (Replicate) asked about every reference in turn:
+*relative* or *no change*? 1-2-3 moved the question into the formula.
+A reference is relative unless a `$` marks it absolute. `$B$1` stays
+`$B$1` wherever it is copied, `B6` becomes `B7` one row down, and `$B6`
+and `B$6` lock one part each.
+
+```
+ E6 /F$ (V) @IF(C6>=$B$3,D6*(1-$B$2),D6)                N  KALKYLARK
+
+        A         B         C         D         E         F
+  1 VAT            0.25
+  2 Discount        0.1
+  3 from qty        100
+  4
+  5 Item          Price       Qty     Gross       Net  With VAT
+  6 Paper          4.50       120    540.00    486.00    607.50
+  7 Ink           19.90        12    238.80    238.80    298.50
+  8 Pens           1.20       300    360.00    324.00    405.00
+  9 Folders        2.75        60    165.00    165.00    206.25
+```
+
+Row 6 was written once and copied down with `/R D6...F6` Enter
+`D7...D9` Enter. The target gets as many copies of the source as fit, so
+one cell fills a range and a row fills a block. The source is read
+first, so overlapping copies work. A reference moved off the sheet
+becomes `@ERROR` instead of wrapping around.
+
+The same rewriter (`rewrite` in `formula.c`) already moved references
+for `/I` and `/D`. A copy is one more way to move them, and the `$`
+marks are the only new information it needs.
+
 ## What is not here (yet)
 
-Other things 1-2-3 changed, and possible next directories:
-
-- operator precedence (`2+3*4` is 14), as an option,
-- `@IF`, comparisons and `#AND#` `#OR#` `#NOT#`,
-- copying formulas with relative and absolute (`$A$1`) references,
-- several sheets in one file (Release 3, 1989).
+- several sheets in one file (Release 3, 1989), where a reference gains
+  a third coordinate,
+- minimal recalculation: computing only what a change reaches, instead
+  of the whole sheet.
 
 ## Not affiliated
 

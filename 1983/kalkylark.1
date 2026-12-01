@@ -13,11 +13,18 @@ kalkylark \- a VisiCalc-style spreadsheet for VT100 terminals
 .SH DESCRIPTION
 .B kalkylark
 is a small spreadsheet in the style of VisiCalc (1979).
-This is the 1983 edition: the same program with two additions from the
-spreadsheets of the following years, iteration
-.RB ( /GI )
-and what-if tables
-.RB ( /AT ).
+This is the 1983 edition: the same program with additions from the
+spreadsheets of the following years: iteration
+.RB ( /GI ),
+what-if tables
+.RB ( /AT ),
+algebraic operator precedence as an option
+.RB ( /GP ),
+comparisons, logic and
+.BR @IF ,
+and copying with relative and absolute references
+.RB ( /R ,
+.BR $A$1 ).
 The sheet has 63 columns
 .RB ( A .. BK )
 and 254 rows.
@@ -55,7 +62,7 @@ the right the recalculation order and, after a circular reference,
 The second line holds prompts and messages, the third the text being typed.
 .SH ENTERING CELLS
 The first key decides the kind of entry: a digit or one of
-.B "+ \- . ( @"
+.B "+ \- . ( @ # $"
 starts a
 .IR value ;
 anything else a
@@ -65,7 +72,7 @@ A leading
 forces a label.
 Enter stores the entry, an arrow key stores it and moves, Esc cancels.
 .PP
-While typing a value, after an operator,
+While typing a value, after an operator, a comparison,
 .B (
 or
 .BR , ,
@@ -75,18 +82,61 @@ at a cell and insert its coordinate; typing
 .B .
 while pointing turns it into a range such as
 .BR A1...A9 .
+.PP
+At a prompt that offers a cell (as
+.B /R
+does), typing
+.B .
+or
+.B :
+first keeps the cell and extends it into a range; any other key
+replaces it.
 .SH FORMULAS
 Operators
 .B "+ \- * / ^"
-are evaluated strictly from left to right, with no precedence, as in
-VisiCalc:
+are by default evaluated strictly from left to right, with no
+precedence, as in VisiCalc:
 .B 2+3*4
 is 20.
-Use parentheses.
+After
+.B /GPA
+they follow algebra, as in Lotus 1-2-3:
+.B ^
+first, then unary minus, then
+.B *
+and
+.BR / ,
+then
+.B +
+and
+.BR \- ,
+so
+.B 2+3*4
+is 14 and
+.B \-2^2
+is \-4.
+.PP
+Comparisons
+.B "= <> < > <= >="
+come after the arithmetic on both sides and give 1 (true) or 0 (false).
+Then
+.B #NOT#
+and, weakest, the left-to-right pair
+.B #AND#
+and
+.BR #OR# ;
+any number other than 0 counts as true.
 .PP
 References are written
 .BR A1 .. BK254 ;
-ranges
+a
+.B $
+before the column or the row
+.RB ( $A$1 ", " $A1 ", " A$1 )
+makes that part absolute, so
+.B /R
+leaves it alone.
+Ranges are
 .BR A1...A9 ,
 .BR A1.A9 ,
 .B A1..A9
@@ -99,13 +149,27 @@ Functions:
 (lists of values and ranges),
 .BI @NPV( rate , range )\fR,\fP
 .BI @LOOKUP( x , range )\fR,\fP
+.BI @IF( cond , a , b )
+(only the chosen branch's
+.B NA
+or
+.B ERROR
+counts),
+.BI @MOD( x , n )\fR,\fP
+.BI @ROUND( x , n )\fR,\fP
 .BR @ABS ", " @INT ", " @SQRT ", " @EXP ", " @LN ", " @LOG10 ,
 .BR @SIN ", " @COS ", " @TAN ", " @ASIN ", " @ACOS ", " @ATAN ,
-.BR @PI ", " @NA ", " @ERROR .
+.BR @PI ", " @NA ", " @ERROR ", " @TRUE " (1), " @FALSE " (0),"
+.BI @ISNA( x )
+and
+.BI @ISERR( x )\fR.\fP
 .B ERROR
 takes precedence over
 .BR NA ,
-and both propagate.
+and both propagate, except through
+.B @ISNA
+and
+.BR @ISERR .
 .SH COMMANDS
 .TP
 .B Arrows, PgUp, PgDn, Home
@@ -197,6 +261,15 @@ forward references; a sheet still changing after
 passes is flagged
 .BR CIRC .
 .TP
+.BI /GP " p"
+Operator precedence:
+.B L
+left to right, as VisiCalc (the default, so older sheets keep their
+results), or
+.B A
+algebraic, as Lotus 1-2-3.
+The sheet is recalculated at once.
+.TP
 .BR /IR ", " /IC
 Insert an empty row or column at the cursor, moving the rest down or
 right.
@@ -216,6 +289,26 @@ grows when a row is inserted inside it and shrinks when one is deleted.
 A reference to a deleted cell becomes
 .BR @ERROR .
 .RE
+.TP
+.B /R
+Replicate: copy a source range (the prompt offers the current cell;
+type
+.B ...
+to extend it) into a target range.
+The target gets as many copies of the source as fit, at least one with
+its top-left corner at the target's: one cell fills the whole target, a
+column fills a row of columns.
+Relative references move with the copy, so
+.B +B6*C6
+copied one row down reads
+.BR +B7*C7 ;
+the parts marked with
+.B $
+stay.
+A reference moved off the sheet becomes
+.BR @ERROR .
+Formats come along, and empty source cells blank their targets.
+The copy is refused if a copy would run off the sheet.
 .TP
 .B /SS
 Save.
@@ -242,6 +335,7 @@ Sheets are plain text, one record per line:
 # kalkylark 1
 /GO N
 /GI 20
+/GP A
 /GC 9
 /GF G
 /AT 2 D1...H6 B2 B3
@@ -252,7 +346,11 @@ Sheets are plain text, one record per line:
 .RE
 .PP
 .B /GI
-is written only when it is not 1, and
+is written only when it is not 1,
+.B /GP
+only for
+.BR A ,
+and
 .B /AT
 only after a table has been made.
 A save writes a temporary file and renames it over the old one.

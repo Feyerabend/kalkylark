@@ -7,6 +7,7 @@
  *     # kalkylark 1
  *     /GO C               recalc order (R, C or N for natural)
  *     /GI 20              iterations per recalc (written only when not 1)
+ *     /GP A               algebraic operator precedence (written only for A)
  *     /AT 2 D1...H6 B2 B3 the last what-if table, so /AT can repeat it
  *     /GC 9               global column width
  *     /GF G               global format
@@ -50,6 +51,8 @@ int sheet_save(const char *path, char *err, size_t errsize)
     fprintf(f, "/GO %c\n", sheet_order);
     if (sheet_iter != 1)
         fprintf(f, "/GI %d\n", sheet_iter);
+    if (sheet_prec != 'L')
+        fprintf(f, "/GP %c\n", sheet_prec);
     fprintf(f, "/GC %d\n/GF %c\n", sheet_colw, sheet_gfmt);
     if (sheet_tbl.kind)
         fprintf(f, "/AT %c %s %s%s%s\n", sheet_tbl.kind, sheet_tbl.range, sheet_tbl.in1,
@@ -96,6 +99,12 @@ static const char *load_line(char *line)
         if (line[4] != 'R' && line[4] != 'C' && line[4] != 'N')
             return "bad recalc order";
         sheet_order = line[4];
+        return NULL;
+    }
+    if (strncmp(line, "/GP ", 4) == 0) {
+        if (line[4] != 'L' && line[4] != 'A')
+            return "bad precedence";
+        sheet_prec = line[4];
         return NULL;
     }
     if (strncmp(line, "/GI ", 4) == 0) {

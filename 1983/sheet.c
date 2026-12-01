@@ -14,6 +14,7 @@
 
 static struct cell cells[SHEET_ROWS][SHEET_COLS];
 int sheet_order = 'C';
+int sheet_prec = 'L';
 int sheet_colw = 9;
 int sheet_gfmt = 'G';
 int sheet_dirty;
@@ -69,7 +70,7 @@ const struct cell *sheet_cell(int row, int col)
 
 int sheet_is_value_start(int ch)
 {
-    return ch != '\0' && (isdigit(ch) || strchr("+-.(@", ch) != NULL);
+    return ch != '\0' && (isdigit(ch) || strchr("+-.(@#$", ch) != NULL);
 }
 
 int sheet_valid_format(int f)
@@ -142,11 +143,63 @@ void sheet_clear(void)
         for (c = 0; c < SHEET_COLS; c++)
             sheet_blank(r, c);
     sheet_order = 'C';
+    sheet_prec = 'L';
     sheet_iter = 1;
     memset(&sheet_tbl, 0, sizeof sheet_tbl);
     sheet_colw = 9;
     sheet_gfmt = 'G';
     sheet_dirty = 1;
+}
+
+/* ---- copying (/R) ----------------------------------------------------- */
+
+int sheet_copy(int r1, int c1, int r2, int c2,
+               int tr1, int tc1, int tr2, int tc2, const char **msg)
+{
+    int h = r2 - r1 + 1, w = c2 - c1 + 1, n = h * w;
+    int nr = (tr2 - tr1) / h + 1, nc = (tc2 - tc1) / w + 1;
+    int i, j, k, cr, cc, written = 0;
+    struct cell *src;
+
+    if (nr < 1) nr = 1;
+    if (nc < 1) nc = 1;
+    if (tr1 + nr * h > SHEET_ROWS || tc1 + nc * w > SHEET_COLS) {
+        *msg = "the copy would run off the sheet";
+        return -1;
+    }
+    /* take the source first: the target may overlap it */
+    src = calloc((size_t)n, sizeof *src);
+    if (src == NULL) {
+        *msg = "out of memory";
+        return -1;
+    }
+    for (i = 0; i < h; i++)
+        for (j = 0; j < w; j++) {
+            src[i * w + j] = cells[r1 + i][c1 + j];
+            if (src[i * w + j].text)
+                src[i * w + j].text = strdup(src[i * w + j].text);
+        }
+    for (cr = 0; cr < nr; cr++)
+        for (cc = 0; cc < nc; cc++)
+            for (k = 0; k < n; k++) {
+                const struct cell *s = &src[k];
+                int r = tr1 + cr * h + k / w, c = tc1 + cc * w + k % w;
+                char *text = NULL;
+
+                if (s->type == CELL_VALUE)
+                    text = formula_move(s->text, r - (r1 + k / w), c - (c1 + k % w));
+                else if (s->type == CELL_LABEL)
+                    text = strdup(s->text);
+                if (s->type != CELL_EMPTY && text == NULL)
+                    continue;       /* out of memory: leave the cell */
+                set_cell(&cells[r][c], s->type, text);
+                cells[r][c].fmt = s->fmt;
+                written++;
+            }
+    for (k = 0; k < n; k++)
+        free(src[k].text);
+    free(src);
+    return written;
 }
 
 /* ---- inserting and deleting rows and columns ------------------------- */

@@ -213,7 +213,8 @@ static int ask_key(const char *prompt)
 }
 
 /* Edit a line on the entry line, starting from buf's current contents:
- * Enter accepts it, typing replaces it, Backspace edits it.
+ * Enter accepts it, typing replaces it, Backspace edits it. A '.' or ':'
+ * keeps it and goes on, so a cell is extended into a range: D6...F6.
  * Returns 1 on Enter, 0 if cancelled. */
 static int ask_line(const char *prompt, char *buf, size_t size)
 {
@@ -236,10 +237,9 @@ static int ask_line(const char *prompt, char *buf, size_t size)
             if (n > 0)
                 buf[--n] = '\0';
         } else if (k >= 32 && k < 127) {
-            if (fresh) {
-                fresh = 0;
+            if (fresh && k != '.' && k != ':')
                 n = 0;
-            }
+            fresh = 0;
             if (n + 1 < size) {
                 buf[n++] = (char)k;
                 buf[n] = '\0';
@@ -322,7 +322,7 @@ static void cell_entry(int first)
             set_msg("");
 
         if (arrow(k, &dr, &dc)) {
-            if (value && (pointing || strchr("+-*/^(,.", buf[n - 1]))) {
+            if (value && (pointing || strchr("+-*/^(,.<>=#", buf[n - 1]))) {
                 if (!pointing) {
                     pointing = 1;
                     ref_at = n;
@@ -536,9 +536,28 @@ static void cmd_iterations(void)
     report_passes();
 }
 
+/* /GP: operator precedence, VisiCalc's left to right or 1-2-3's. */
+static void cmd_precedence(void)
+{
+    int k = ask_key(sheet_prec == 'A'
+        ? "Precedence: L (left to right, 2+3*4 is 20) A (algebraic, now)"
+        : "Precedence: L (left to right, now) A (algebraic, 2+3*4 is 14)");
+
+    if (k != 'L' && k != 'A') {
+        if (!is_cancel(k))
+            set_msg("Error: type L or A");
+        return;
+    }
+    if (k != sheet_prec) {
+        sheet_prec = k;
+        sheet_dirty = 1;
+    }
+    sheet_recalc();
+}
+
 static void cmd_global(void)
 {
-    int k = ask_key("Global: C (column width) F (format) I (iterations) O (recalc order)");
+    int k = ask_key("Global: C (width) F (format) I (iterations) O (order) P (precedence)");
 
     switch (k) {
     case 'C':
@@ -549,6 +568,9 @@ static void cmd_global(void)
         break;
     case 'I':
         cmd_iterations();
+        break;
+    case 'P':
+        cmd_precedence();
         break;
     case 'O':
         k = ask_key("Recalc order: R (by row) C (by column) N (natural)");
@@ -665,6 +687,42 @@ static void cmd_table(void)
     set_msg(m);
 }
 
+/*
+ * /R: Replicate, VisiCalc's name for copying, with 1-2-3's rule for
+ * references: a relative reference moves with the copy, a $ part stays.
+ */
+static void cmd_replicate(void)
+{
+    char from[32], to[32], m[80], name[4];
+    const char *err;
+    int r1, c1, r2, c2, t1, u1, t2, u2, n;
+
+    snprintf(from, sizeof from, "%s%d", col_name(cur_col, name), cur_row + 1);
+    if (!ask_line("Replicate: source range", from, sizeof from) || from[0] == '\0')
+        return;
+    if (sheet_parse_range(from, &r1, &c1, &r2, &c2) != 0) {
+        set_msg("Error: not a range (such as B3 or B3...B9)");
+        return;
+    }
+    to[0] = '\0';
+    if (!ask_line("Replicate: target range (top-left cell, or where to fill)",
+                  to, sizeof to) || to[0] == '\0')
+        return;
+    if (sheet_parse_range(to, &t1, &u1, &t2, &u2) != 0) {
+        set_msg("Error: not a range (such as C3 or C3...H3)");
+        return;
+    }
+    n = sheet_copy(r1, c1, r2, c2, t1, u1, t2, u2, &err);
+    if (n < 0) {
+        snprintf(m, sizeof m, "Error: %s", err);
+        set_msg(m);
+        return;
+    }
+    sheet_recalc();
+    snprintf(m, sizeof m, "Replicated: %d cell%s", n, n == 1 ? "" : "s");
+    set_msg(m);
+}
+
 static void cmd_analyse(void)
 {
     int k = ask_key("Analyse: T (what-if table)");
@@ -711,6 +769,9 @@ static int cmd_slash(void)
         break;
     case 'I':
         cmd_rowcol(0);
+        break;
+    case 'R':
+        cmd_replicate();
         break;
     case 'S':
         k = ask_key("Storage: L (load) S (save) Q (quit)");

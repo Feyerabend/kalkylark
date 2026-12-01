@@ -31,8 +31,8 @@ theory that recognised spreadsheets as build systems and the ``signals'' in
 today's user-interface frameworks. A final part covers the rights in
 VisiCalc and why a from-scratch reconstruction such as Kalkylark is on safe
 ground. It was written as background for Kalkylark, which implements the
-first two stages, with iteration and what-if tables as a separate next
-step, and several of its illustrations are screens from that program.
+first two stages, with iteration, what-if tables and 1-2-3's formula
+language as a separate next step, and several of its illustrations are screens from that program.
 \end{abstract}
 
 \vspace{1em}
@@ -481,14 +481,48 @@ The same idea became Excel's Data Table and Goal Seek, and in a
 generalised form the parameter sweep of scientific computing: the
 spreadsheet as a model one can \emph{run}, not only a page one can read.
 
+\subsection{The formula language: precedence and decisions}
+
+VisiCalc reads \typ{2+3*4} from left to right and gets 20. 1-2-3 read it
+as algebra and got 14. A sheet's numbers depend on the reading it was
+written for, so the 1983 directory makes the reading a setting of the
+sheet. \typ{/GPL}, the default, keeps VisiCalc's, so old sheets keep their
+results. \typ{/GPA} gives \typ{\^{}} the highest priority, then unary minus
+(\typ{-2\^{}2} is $-4$), then \typ{* /}, then \typ{+ -}. The parser
+remains a recursive descent that evaluates as it reads. Precedence adds
+one function per level, and a single \typ{if} on the setting chooses
+between them and the old flat loop.
+
+1-2-3 also let a formula \emph{decide}. Comparisons
+(\typ{= <> < > <= >=}) come after the arithmetic and give 1 or 0, and
+\typ{\#NOT\#}, \typ{\#AND\#} and \typ{\#OR\#} combine them.
+\typ{@IF(}\emph{cond}\typ{,}\emph{a}\typ{,}\emph{b}\typ{)} picks a value,
+and only the chosen branch's \typ{NA} or \typ{ERROR} counts. Kalkylark's 1979 sheet
+can compute but not choose; the nearest it comes is \typ{@LOOKUP}.
+
+\subsection{Copying: relative and absolute}
+
+VisiCalc's \typ{/R} (Replicate) asked about each reference in a formula:
+should it move with the copy, or stay? 1-2-3 moved the answer into the
+formula. A reference is relative unless a \typ{\$} marks it absolute:
+\typ{\$B\$1} stays put, \typ{B6} becomes \typ{B7} one row down, and
+\typ{\$B6} and \typ{B\$6} lock one part each. The same rewriter that
+already kept references right under \typ{/I} and \typ{/D} does the work.
+A copy is just another way of moving references, and the \typ{\$} marks
+are the only new information it needs.
+
+\screen{pricelist}{\typ{1983/examples/pricelist.kalk} with algebraic
+precedence. Row~6 was written once and copied down with
+\typ{/R D6...F6} into \typ{D7...D9}. The item references follow each
+copy, while the rates, written \typ{\$B\$1}, \typ{\$B\$2} and
+\typ{\$B\$3}, stay. \typ{@IF} gives the discount only from 100 units.}
+
 \subsection{What is left}
 
-1-2-3 also changed the formula language, and those changes are possible
-later steps: operator precedence (\typ{2+3*4} is 14), \typ{@IF} with
-comparisons and logical operators, copying formulas with relative and
-absolute (\typ{\$A\$1}) references, and, from Release~3 (1989), several
-sheets in one file. Minimal recalculation, the Excel stage, remains a
-separate step.
+Several sheets in one file, from Release~3 (1989), would give every
+reference a third coordinate. Minimal recalculation, the Excel stage,
+computes only what a change reaches instead of the whole sheet. Both
+remain separate steps.
 
 % ======================================================================
 \section{Rights: VisiCalc today}

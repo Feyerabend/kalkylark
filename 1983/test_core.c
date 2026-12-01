@@ -531,6 +531,173 @@ static void tables(void)
     sheet_clear();
 }
 
+/* formula_move(f, dr, dc) should give want */
+static void moved(const char *f, int dr, int dc, const char *want)
+{
+    char *got = formula_move(f, dr, dc);
+
+    total++;
+    if (got == NULL || strcmp(got, want) != 0) {
+        printf("FAIL  move %-22s by %+d,%+d: want %s, got %s\n",
+               f, dr, dc, want, got ? got : "(null)");
+        failures++;
+    }
+    free(got);
+}
+
+/* The 1-2-3 additions to the formula language. */
+static void language(void)
+{
+    char path[] = "/tmp/kalkylark-test-XXXXXX", err[256];
+    int fd;
+
+    sheet_clear();
+    check(sheet_prec == 'L', "precedence: left to right by default");
+    num("2+3*4", 20);
+    sheet_prec = 'A';
+    num("2+3*4", 14);
+    num("2*3+4", 10);
+    num("10-4-3", 3);               /* still left to right within a level */
+    num("12/2/3", 2);
+    num("2^3^2", 64);
+    num("-2^2", -4);                /* ^ binds tighter than unary minus */
+    num("2^-1", 0.5);
+    num("2*-3", -6);
+    num("(2+3)*4", 20);
+    num("1+2*3^2", 19);
+    kind("1+2/0", VAL_ERR);
+    sheet_prec = 'L';
+
+    /* comparisons: 1 or 0, under both settings */
+    num("1<2", 1);
+    num("2<=2", 1);
+    num("3>=4", 0);
+    num("1<>1", 0);
+    num("1=1", 1);
+    num("1+1=2", 1);                /* arithmetic before comparison */
+    num("2*3>5", 1);
+    kind("@NA=1", VAL_NA);
+    kind("1<@ERROR", VAL_ERR);
+
+    /* logic */
+    num("1<2#AND#2<3", 1);
+    num("1>2#OR#2<3", 1);
+    num("#NOT#1>2", 1);
+    num("#not#0", 1);
+    num("1#AND#0#OR#1", 1);        /* left to right */
+    kind("1#AND#@NA", VAL_NA);
+    syntax_error("1#AND#");
+    syntax_error("1#XOR#1");
+    syntax_error("1<");
+
+    /* functions */
+    put("A1", "150");
+    num("@IF(A1>=100,A1*.9,A1)", 135);
+    num("@IF(A1<100,A1*.9,A1)", 150);
+    num("@IF(0,1/0,7)", 7);         /* the other branch's ERROR is ignored */
+    kind("@IF(@NA,1,2)", VAL_NA);
+    num("@TRUE+@TRUE", 2);
+    num("@FALSE", 0);
+    num("@ISNA(@NA)", 1);
+    num("@ISNA(@ERROR)", 0);
+    num("@ISERR(1/0)", 1);
+    num("@IF(@ISERR(1/0),0,1)", 0);
+    num("@MOD(17,5)", 2);
+    kind("@MOD(1,0)", VAL_ERR);
+    num("@ROUND(2.345,2)", 2.35);
+    num("@ROUND(1234,-2)", 1200);
+    num("@ROUND(-2.5,0)", -3);
+    syntax_error("@IF(1,2)");
+
+    /* absolute references read like plain ones */
+    put("B2", "7");
+    num("+$B$2+B$2+$B2", 21);
+    num("@SUM($A$1...B$2)", 157);
+    syntax_error("+$");
+    syntax_error("+$$A1");
+    syntax_error("+A$$1");
+    check(sheet_is_value_start('$') && sheet_is_value_start('#'), "$ and # start a value");
+
+    /* moving a formula: relative parts follow, $ parts stay */
+    moved("+A1", 1, 0, "+A2");
+    moved("+A1*$B$1", 2, 1, "+B3*$B$1");
+    moved("+$A1+A$1", 3, 2, "+$A4+C$1");
+    moved("@SUM(A1...A3)", 0, 1, "@SUM(B1...B3)");
+    moved("@SUM($A$1...A3)", 2, 0, "@SUM($A$1...A5)");
+    moved("+A1", -1, 0, "+@ERROR");
+    moved("+A1+1E5", 1, 0, "+A2+1E5");
+    moved("@LOG10(B1)", 0, 1, "@LOG10(C1)");
+    moved("@NPV(.1,A1...A2)", 0, -1, "@ERROR");   /* lost range: all lost */
+
+    /* insert/delete keeps the $ markers */
+    shifted("+$B$2*C$3", 'R', 0, 1, "+$B$3*C$4");
+    shifted("+$B$2", 'C', 0, -1, "+$A$2");
+
+    /* save and load /GP */
+    fd = mkstemp(path);
+    check(fd >= 0, "mkstemp");
+    if (fd < 0)
+        return;
+    close(fd);
+    sheet_clear();
+    sheet_prec = 'A';
+    put("A1", "2+3*4");
+    check(sheet_save(path, err, sizeof err) == 0, "save /GP");
+    sheet_clear();
+    check(sheet_load(path, err, sizeof err) == 0 && sheet_prec == 'A'
+          && numat("A1") == 14, "load /GP A");
+    sheet_clear();
+    check(sheet_save(path, err, sizeof err) == 0 && sheet_load(path, err, sizeof err) == 0
+          && sheet_prec == 'L', "no /GP record means left to right");
+    remove(path);
+    sheet_prec = 'L';
+}
+
+static void replicate(void)
+{
+    const char *msg;
+    int n;
+
+    /* a price list: C = B * (1 + VAT in $B$1), one formula copied down */
+    sheet_clear();
+    sheet_order = 'N';
+    put("B1", ".25");
+    put("B3", "100"); put("B4", "200"); put("B5", "40");
+    put("C3", "+B3*(1+$B$1)");
+    sheet_set_format(2, 2, '$');
+    n = sheet_copy(2, 2, 2, 2, 3, 2, 4, 2, &msg);        /* C3 to C4...C5 */
+    sheet_recalc();
+    check(n == 2, "copy one cell into two");
+    check(text_is("C4", "+B4*(1+$B$1)") && text_is("C5", "+B5*(1+$B$1)"),
+          "copy: relative moves, absolute stays");
+    check(numat("C4") == 250 && numat("C5") == 50, "copy: values");
+    check(at("C5")->fmt == '$', "copy: format comes along");
+
+    /* a column copied into a row of columns */
+    put("A7", "1"); put("A8", "+A7+1"); put("A9", "Label");
+    n = sheet_copy(6, 0, 8, 0, 6, 1, 6, 3, &msg);        /* A7...A9 to B7...D7 */
+    check(n == 9, "copy a column three times");
+    check(text_is("D8", "+D7+1") && at("D9")->type == CELL_LABEL, "copy: each column rewritten");
+
+    /* the target overlaps the source */
+    sheet_clear();
+    put("A1", "+A2"); put("A2", "5");
+    n = sheet_copy(0, 0, 1, 0, 1, 0, 1, 0, &msg);        /* A1...A2 to A2 */
+    check(n == 2 && text_is("A2", "+A3") && text_is("A3", "5"), "copy: overlap uses the source as it was");
+
+    /* an empty source cell blanks its target */
+    put("C1", "9");
+    n = sheet_copy(0, 1, 0, 1, 0, 2, 0, 2, &msg);        /* B1 (empty) to C1 */
+    check(n == 1 && at("C1")->type == CELL_EMPTY, "copy: blanks copy too");
+
+    /* a reference off the sheet, and a copy off the sheet */
+    put("B5", "+A4");
+    sheet_copy(4, 1, 4, 1, 4, 0, 4, 0, &msg);           /* B5 to A5 */
+    check(text_is("A5", "+@ERROR"), "copy: a reference off the sheet is @ERROR");
+    check(sheet_copy(0, 0, 1, 0, SHEET_ROWS - 1, 0, SHEET_ROWS - 1, 0, &msg) < 0,
+          "copy refuses to run off the sheet");
+}
+
 int main(int argc, char **argv)
 {
     int i;
@@ -666,6 +833,8 @@ int main(int argc, char **argv)
 
     iteration();
     tables();
+    language();
+    replicate();
 
     for (i = 1; i < argc; i++)
         check_example(argv[i]);

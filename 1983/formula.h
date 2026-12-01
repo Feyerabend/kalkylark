@@ -1,11 +1,15 @@
 /*
- * formula.h - VisiCalc formula language.
+ * formula.h - the formula language, VisiCalc's with 1-2-3's additions.
  *
- * Operators + - * / ^ are evaluated strictly left to right with no
- * precedence (2+3*4 is 20), as in the original; use parentheses.
- * References: A1 .. BK254. Ranges: A1...A9 (also A1.A9, A1..A9, A1:A9).
+ * Operators + - * / ^ run strictly left to right (2+3*4 is 20), as in
+ * VisiCalc, unless the sheet has /GPA: then * and / bind tighter than
+ * + and -, and ^ tighter still (2+3*4 is 14), as in Lotus 1-2-3.
+ * Comparisons = <> < > <= >= give 1 or 0; #NOT#, #AND#, #OR# combine them.
+ * References: A1 .. BK254, with $ for absolute ($A$1, $A1, A$1).
+ * Ranges: A1...A9 (also A1.A9, A1..A9, A1:A9).
  * Functions: @SUM @MIN @MAX @COUNT @AVERAGE @NPV @LOOKUP @ABS @INT @SQRT
  *            @EXP @LN @LOG10 @SIN @COS @TAN @ASIN @ACOS @ATAN @PI @NA @ERROR
+ *            @IF @TRUE @FALSE @ISNA @ISERR @MOD @ROUND
  */
 #ifndef KALK_FORMULA_H
 #define KALK_FORMULA_H
@@ -30,5 +34,11 @@ void formula_refs(const char *s, formula_ref_fn fn, void *ctx);
  * shrinks; a reference to a deleted cell becomes @ERROR. Returns a new
  * string to free, or NULL if out of memory. */
 char *formula_shift(const char *s, int axis, int at, int n);
+
+/* The formula as copied dr rows down and dc columns right: relative
+ * references move with it, absolute parts ($) stay. A reference that
+ * would leave the sheet becomes @ERROR. Returns a new string to free,
+ * or NULL if out of memory. */
+char *formula_move(const char *s, int dr, int dc);
 
 #endif

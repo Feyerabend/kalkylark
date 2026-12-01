@@ -67,6 +67,16 @@ void sheet_clear(void);
 int sheet_insert(int axis, int at, const char **msg);
 int sheet_delete(int axis, int at, const char **msg);
 
+/* Copy the block r1,c1 .. r2,c2 (/R, Replicate) into the target range
+ * tr1,tc1 .. tr2,tc2: as many copies as fit, side by side, and at least
+ * one, with its top-left corner at tr1,tc1. A single cell fills the whole
+ * target; a column fills a row of copies. Formulas are rewritten with
+ * formula_move, formats come along, and empty cells blank their target.
+ * Returns the number of cells written, or -1 with a message. The caller
+ * recalculates. */
+int sheet_copy(int r1, int c1, int r2, int c2,
+               int tr1, int tc1, int tr2, int tc2, const char **msg);
+
 /* Recalculate every formula.
  *   'C', 'R'  one pass in column or row order, exactly like VisiCalc:
  *             forward references may need another pass ('!').
@@ -75,6 +85,10 @@ int sheet_delete(int axis, int at, const char **msg);
  *             which sets sheet_circular. */
 extern int sheet_order;
 extern int sheet_circular;
+
+/* Operator precedence (/GP): 'L' left to right, as VisiCalc (the default,
+ * so older sheets keep their results), or 'A' algebraic, as 1-2-3. */
+extern int sheet_prec;
 void sheet_recalc(void);
 
 /* Iteration (/GI), as in Lotus 1-2-3's iteration count: up to sheet_iter
