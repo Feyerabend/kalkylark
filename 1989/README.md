@@ -97,7 +97,8 @@ still loads.
 ## What is not here (yet)
 
 - Minimal recalculation: computing only what a change reaches, instead
-  of the whole workbook.
+  of the whole workbook. That is the next step,
+  [`../1990/`](../1990/).
 - Release 3 had 256 sheets and several files open at once. Here there
   are 26 sheets in one file.
 

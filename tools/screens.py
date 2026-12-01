@@ -31,6 +31,8 @@ BINARY_1983 = os.path.join(ROOT, "1983", "kalkylark")
 EXAMPLES_1983 = os.path.join(ROOT, "1983", "examples")
 BINARY_1989 = os.path.join(ROOT, "1989", "kalkylark")
 EXAMPLES_1989 = os.path.join(ROOT, "1989", "examples")
+BINARY_1990 = os.path.join(ROOT, "1990", "kalkylark")
+EXAMPLES_1990 = os.path.join(ROOT, "1990", "examples")
 
 # 256-colour indices used by the green theme -> intensity
 LEVEL = {28: "D", 83: "N", 157: "B"}
@@ -283,6 +285,16 @@ def scenarios():
     s = Session(["quarters.kalk"], binary=BINARY_1989, examples=EXAMPLES_1989)
     s.keys(DOWN, DOWN, RIGHT)
     s.shot("quarters")
+    s.close()
+
+    # 9. the 1990 step (1990/): minimal recalculation. New sales on
+    # sheet B; the status line counts what the recalc computed
+    if not os.access(BINARY_1990, os.X_OK):
+        print("  (skipping 1990 screens: build 1990/kalkylark first)")
+        return
+    s = Session(["quarters.kalk"], binary=BINARY_1990, examples=EXAMPLES_1990)
+    s.keys(b"\t", DOWN, DOWN, RIGHT, typed("1500"), ENTER)
+    s.shot("minimal")
     s.close()
 
 

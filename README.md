@@ -57,6 +57,16 @@ Tab between sheets, and `/WI` and `/WD` to insert and delete sheets.
 `cd 1989; diff -u ../1983/formula.c formula.c` shows the step. See
 [1989/README.md](1989/README.md).
 
+## Then: 1990
+
+The directory [`1990/`](1990/) copies `1989/` and adds **minimal
+recalculation**. The dependency graph now stays between recalcs, so an
+edit computes only what it reaches. A formula whose inputs came out
+identical isn't computed at all (an "early cutoff"). The status line
+counts what each recalc computed (`9/23`), and `!` still computes
+everything. `cd 1990; diff -u ../1989/sheet.c sheet.c` shows the step.
+See [1990/README.md](1990/README.md).
+
 ## Build and run
 
 ```sh
@@ -105,6 +115,7 @@ also attached to each release.
 | `examples/` | example sheets |
 | `1983/` | the next step: iteration, what-if tables, 1-2-3's formula language |
 | `1989/` | the step after: several sheets, references and ranges across them |
+| `1990/` | and then: minimal recalculation, only what a change reaches |
 | `docs/` | LaTeX sources, shared style, generated screens |
 | `tools/screens.py` | screenshot generator |
 

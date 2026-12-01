@@ -586,6 +586,75 @@ follow are on sheet~B. A file without it is all sheet~A, so every older
 file still loads.
 
 % ======================================================================
+\section{Kalkylark 1990: minimal recalculation}
+\label{sec:1990}
+
+Twenty-six sheets made the old question pressing again: why recompute a
+whole workbook when one cell changed? Excel had answered it in 1985 and
+1-2-3 Release~3 in 1989. The directory \typ{1990/} copies \typ{1989/}
+and answers it too. Only \typ{sheet.c} changes in substance:
+
+\begin{lstlisting}
+cd 1990
+diff -u ../1989/sheet.c sheet.c       # the graph, seeds, early cutoff
+diff -ru ../1989 . -x '*.o'           # everything
+\end{lstlisting}
+
+\subsection{A graph that stays}
+
+Natural order in 1989 built its graph afresh at every recalc and threw
+it away. Now it stays. Every cell keeps the list of formulas that read
+it, its \emph{dependents}, and an edit keeps the lists true: the old
+formula's references go, the new one's come. The parser already reported
+every cell a formula reads, for natural order, so nothing new was needed
+from it. The edited cell becomes a \emph{seed}.
+
+\subsection{Recompute what is reached, if it needs it}
+
+The recalc takes the seeds, adds everything reachable from them through
+the dependents, sorts that set in natural order and walks it:
+
+\begin{lstlisting}
+for x in the set, in dependency order:
+    if x is a seed, or a formula x reads came out different:
+        old = x.value
+        evaluate x
+        if x.value != old (to the bit): x came out different
+\end{lstlisting}
+
+The second test is what the dirty marks sketched above lack. If a value comes
+out the same, its readers are left alone, and the change stops there.
+\emph{Build systems à la carte} calls it \emph{early cutoff}. It matters
+in a spreadsheet more than one might think: a corrected formula with the
+same result, a \typ{@MAX} that the change does not reach, or an
+\typ{@IF} that takes the same branch all stop a recalculation that
+dirty marks alone would carry to the end of every chain.
+
+The comparison is exact, not ``close enough''. A value that is
+identical to the last bit gives its readers what they already hold, so
+the result is that of a full recalculation exactly. The tests check this
+claim directly: thousands of random edits across three sheets, each
+minimal recalc followed by a full one, and every value compared.
+
+\screen{minimal}{\typ{1990/}: new sales for Q1 on sheet~B. The status
+line says the recalc computed 9 of the workbook's 23 values, three on
+sheet~B and six on the summary; sheets C, D and E were not touched.}
+
+\subsection{When it all goes anyway}
+
+Some changes make the graph itself wrong, or the gain too small to be
+worth the care. An inserted or deleted row, column or sheet moves cells,
+so the graph is rebuilt and the next recalc is full. So is the next one
+after a new setting (order, precedence, iteration), or while the
+workbook is circular: a cycle is repeated as a whole. The VisiCalc
+orders keep no graph at all. \typ{!} computes everything, as a safety
+valve that should never be needed.
+
+The what-if table of 1983 gains without a line of its own. Each case
+changes only its input cells, so a table over a large workbook computes
+only what those inputs reach, once per case.
+
+% ======================================================================
 \section{Rights: VisiCalc today}
 
 A reconstruction raises the question of who owns the original, and what

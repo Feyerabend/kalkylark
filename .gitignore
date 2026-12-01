@@ -32,3 +32,5 @@ desktop.ini
 *.dSYM/
 .claude/
 __pycache__/
+/1990/kalkylark
+/1990/test_core
