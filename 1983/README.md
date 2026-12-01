@@ -155,7 +155,7 @@ marks are the only new information it needs.
 ## What is not here (yet)
 
 - several sheets in one file (Release 3, 1989), where a reference gains
-  a third coordinate,
+  a third coordinate: that is the next step, [`../1989/`](../1989/),
 - minimal recalculation: computing only what a change reaches, instead
   of the whole sheet.
 

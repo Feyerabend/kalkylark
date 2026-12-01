@@ -519,10 +519,71 @@ copy, while the rates, written \typ{\$B\$1}, \typ{\$B\$2} and
 
 \subsection{What is left}
 
-Several sheets in one file, from Release~3 (1989), would give every
-reference a third coordinate. Minimal recalculation, the Excel stage,
-computes only what a change reaches instead of the whole sheet. Both
-remain separate steps.
+Several sheets in one file, from Release~3 (1989), give every reference a
+third coordinate; that is the next section. Minimal recalculation, the
+Excel stage, computes only what a change reaches instead of the whole
+sheet, and remains a separate step.
+
+% ======================================================================
+\section{Kalkylark 1989: the third coordinate}
+\label{sec:1989}
+
+Lotus 1-2-3 Release~3 (1989) put up to 256 sheets in one file, stacked
+behind each other like the pages of a ledger. The directory \typ{1989/}
+copies \typ{1983/} and adds the same idea with 26 sheets, \typ{A} to
+\typ{Z}:
+
+\begin{lstlisting}
+cd 1989
+diff -u ../1983/formula.c formula.c   # references with a sheet
+diff -u ../1983/sheet.c sheet.c       # the workbook and its recalc
+diff -ru ../1983 . -x '*.o'           # everything
+\end{lstlisting}
+
+A reference gains a prefix: \typ{C:B4} is cell B4 on sheet~C. A
+reference \emph{without} one means the formula's own sheet, and that
+choice carries most of the design. A quarter can be written once on
+sheet~B and copied onto C, D and E, and each copy reads its own quarter,
+because its references name no sheet. A summary names the sheets it
+reads, and those references never move with a copy.
+
+\subsection{Three-dimensional ranges}
+
+A range whose corners lie on different sheets, \typ{B:B3...E:B3}, is the
+same block on every sheet from the first to the last. It is the natural
+range for a workbook of equal pages: the formula
+\typ{@SUM(B:B3...E:B3)} adds the year's sales from four quarters. The parser already turned a range into
+a loop over rows and columns, and the third coordinate is one more loop
+around them. Functions that need a line of cells, \typ{@NPV} and
+\typ{@LOOKUP}, refuse a range that spans sheets.
+
+\screen{quarters}{\typ{1989/examples/quarters.kalk}: sheet A sums the
+quarters on sheets B to E with three-dimensional ranges. The letter in
+the grid's corner is the sheet shown; Tab and Shift-Tab turn the pages.}
+
+\subsection{One graph for the whole workbook}
+
+Recalculation does not change in kind. Natural order builds one graph
+whose nodes are (sheet, row, column), so a formula on sheet~A that reads
+sheet~E waits for it, and a cycle through two sheets is found like any
+other. The VisiCalc orders sweep the sheets one after the other, so a
+reference to a later sheet is a forward reference and may need another
+pass, exactly as a reference further down did in 1979.
+
+\subsection{Moving sheets: the rewriter again}
+
+\typ{/WI} inserts a sheet and \typ{/WD} deletes one. Every reference that
+names a sheet behind the change moves with it, a reference to a deleted
+sheet becomes \typ{@ERROR}, and a three-dimensional range shrinks. This is
+the rewriter of \typ{/I}, \typ{/D} and \typ{/R} with a third axis, and the
+reason a reference without a sheet is worth keeping: it never needs to
+move when sheets do. Inserting a row now has to ask \emph{whose} row it
+is. Only references to the current sheet follow it, \typ{B:A5} written
+on another sheet included.
+
+The file format needed one record: \typ{/WS~B} says that the cells which
+follow are on sheet~B. A file without it is all sheet~A, so every older
+file still loads.
 
 % ======================================================================
 \section{Rights: VisiCalc today}

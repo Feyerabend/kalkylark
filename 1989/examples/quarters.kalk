@@ -1,0 +1,72 @@
+# kalkylark 1
+# A year in five sheets, as in Lotus 1-2-3 Release 3: one sheet per
+# quarter (B to E), all with the same layout, and a summary on A.
+# Each quarter was written once on B and copied onto C...E with
+#     /R  A1...B6  Enter  C:A1...E:A1  Enter
+# The summary adds the same cell through all four with a range that
+# runs through the sheets: @SUM(B:B3...E:B3). Tab and Shift-Tab (or
+# Ctrl-PgDn and Ctrl-PgUp) move between the sheets.
+/GO N
+/GC 10
+/GF G
+/WS A
+>A1:"Year
+>B1:"Summary
+>A3:"Sales
+>B3:/F$:@SUM(B:B3...E:B3)
+>A4:"Costs
+>B4:/F$:@SUM(B:B4...E:B4)
+>A5:"Profit
+>B5:/F$:+B3-B4
+>A6:"Margin
+>B6:/F$:+B5/B3
+>A8:"Best
+>B8:/F$:@MAX(B:B5...E:B5)
+>A9:"Worst
+>B9:/F$:@MIN(B:B5...E:B5)
+>A10:"Q4 share
+>B10:/F$:+E:B3/B3
+/WS B
+>A1:"Quarter
+>B1:"Q1
+>A3:"Sales
+>B3:/F$:1200
+>A4:"Costs
+>B4:/F$:900
+>A5:"Profit
+>B5:/F$:+B3-B4
+>A6:"Margin
+>B6:/F$:+B5/B3
+/WS C
+>A1:"Quarter
+>B1:"Q2
+>A3:"Sales
+>B3:/F$:1500
+>A4:"Costs
+>B4:/F$:1000
+>A5:"Profit
+>B5:/F$:+B3-B4
+>A6:"Margin
+>B6:/F$:+B5/B3
+/WS D
+>A1:"Quarter
+>B1:"Q3
+>A3:"Sales
+>B3:/F$:1100
+>A4:"Costs
+>B4:/F$:950
+>A5:"Profit
+>B5:/F$:+B3-B4
+>A6:"Margin
+>B6:/F$:+B5/B3
+/WS E
+>A1:"Quarter
+>B1:"Q4
+>A3:"Sales
+>B3:/F$:1900
+>A4:"Costs
+>B4:/F$:1200
+>A5:"Profit
+>B5:/F$:+B3-B4
+>A6:"Margin
+>B6:/F$:+B5/B3

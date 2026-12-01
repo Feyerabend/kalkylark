@@ -29,6 +29,8 @@ OUTDIR = os.path.join(ROOT, "docs", "screens")
 EXAMPLES = os.path.join(ROOT, "examples")
 BINARY_1983 = os.path.join(ROOT, "1983", "kalkylark")
 EXAMPLES_1983 = os.path.join(ROOT, "1983", "examples")
+BINARY_1989 = os.path.join(ROOT, "1989", "kalkylark")
+EXAMPLES_1989 = os.path.join(ROOT, "1989", "examples")
 
 # 256-colour indices used by the green theme -> intensity
 LEVEL = {28: "D", 83: "N", 157: "B"}
@@ -272,6 +274,15 @@ def scenarios():
     s = Session(["pricelist.kalk"], **step)
     s.keys(*[DOWN] * 5, RIGHT, RIGHT, RIGHT, RIGHT)
     s.shot("pricelist")
+    s.close()
+
+    # 8. the 1989 step (1989/): a workbook of several sheets
+    if not os.access(BINARY_1989, os.X_OK):
+        print("  (skipping 1989 screens: build 1989/kalkylark first)")
+        return
+    s = Session(["quarters.kalk"], binary=BINARY_1989, examples=EXAMPLES_1989)
+    s.keys(DOWN, DOWN, RIGHT)
+    s.shot("quarters")
     s.close()
 
 

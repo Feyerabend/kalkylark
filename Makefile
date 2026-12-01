@@ -27,6 +27,7 @@ check: test_core
 
 screens: kalkylark
 	$(MAKE) -C 1983
+	$(MAKE) -C 1989
 	$(PYTHON) -I tools/screens.py
 
 docs: screens

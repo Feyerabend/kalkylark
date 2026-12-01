@@ -48,6 +48,15 @@ and absolute (`$A$1`) references (`/R`). The code here is left as it was, so
 `diff -u sheet.c 1983/sheet.c` shows the step itself. See
 [1983/README.md](1983/README.md).
 
+## And the one after: 1989
+
+The directory [`1989/`](1989/) copies `1983/` and adds the workbook of
+Lotus 1-2-3 Release 3: **up to 26 sheets** in one file, references with
+a sheet (`C:B4`), **three-dimensional ranges** (`@SUM(B:B3...E:B3)`),
+Tab between sheets, and `/WI` and `/WD` to insert and delete sheets.
+`cd 1989; diff -u ../1983/formula.c formula.c` shows the step. See
+[1989/README.md](1989/README.md).
+
 ## Build and run
 
 ```sh
@@ -95,6 +104,7 @@ also attached to each release.
 | `test_core.c` | engine tests (`make check`) |
 | `examples/` | example sheets |
 | `1983/` | the next step: iteration, what-if tables, 1-2-3's formula language |
+| `1989/` | the step after: several sheets, references and ranges across them |
 | `docs/` | LaTeX sources, shared style, generated screens |
 | `tools/screens.py` | screenshot generator |
 
